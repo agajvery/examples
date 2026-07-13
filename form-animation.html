@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wizard Transition Demo</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #111827;
+      --muted: #667085;
+      --line: #c7d0df;
+      --soft: #eef2f7;
+      --primary: #2457d6;
+      --primary-dark: #173f9b;
+      --danger: #c62828;
+      --radius: 16px;
+      --duration: 280ms;
+      --ease: cubic-bezier(.22, .61, .36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: auto;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .demo-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      justify-content: space-between;
+      padding: 16px 24px;
+      background: rgba(255, 255, 255, .96);
+      border-bottom: 1px solid #dbe2ec;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+      backdrop-filter: blur(14px);
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .toolbar-field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .toolbar-field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .toolbar-field select,
+    .toolbar-field input[type="range"] {
+      min-width: 190px;
+    }
+
+    .toolbar-field select {
+      height: 42px;
+      padding: 0 42px 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .switch {
+      display: inline-flex;
+      gap: 9px;
+      align-items: center;
+      min-height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .toolbar-note {
+      max-width: 420px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .page-shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 32px auto 80px;
+    }
+
+    .wizard-card {
+      overflow: hidden;
+      border: 1px solid #e1e7ef;
+      border-radius: 22px;
+      background: var(--panel);
+      box-shadow: 0 20px 60px rgba(15, 23, 42, .08);
+    }
+
+    .wizard-progress {
+      padding: 20px 28px 18px;
+      border-bottom: 1px solid #e8edf4;
+      background: #fbfcfe;
+    }
+
+    .progress-topline {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .progress-label {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .progress-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .progress-track {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e8edf5;
+    }
+
+    .progress-bar {
+      width: 33.333%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+      transition: width var(--duration) var(--ease);
+    }
+
+    .wizard-viewport {
+      position: relative;
+      overflow: hidden;
+      transition: height var(--duration) var(--ease);
+    }
+
+    .wizard-step {
+      width: 100%;
+      padding: 48px 58px 26px;
+      background: var(--panel);
+      will-change: transform, opacity, filter;
+    }
+
+    .wizard-step[hidden] {
+      display: none;
+    }
+
+    .step-heading {
+      margin: 0 0 14px;
+      text-align: center;
+      font-size: clamp(32px, 5vw, 56px);
+      line-height: 1.05;
+      letter-spacing: -.04em;
+      text-transform: uppercase;
+    }
+
+    .step-description {
+      max-width: 930px;
+      margin: 0 auto 54px;
+      color: #606672;
+      text-align: center;
+      font-size: clamp(18px, 2.4vw, 29px);
+      line-height: 1.25;
+    }
+
+    .form-section {
+      margin: 0 0 34px;
+    }
+
+    .section-title {
+      margin: 0 0 18px;
+      font-size: clamp(22px, 2vw, 30px);
+      line-height: 1.2;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .field-grid.single {
+      grid-template-columns: 1fr;
+    }
+
+    .field {
+      display: grid;
+      gap: 9px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 18px;
+      font-weight: 750;
+    }
+
+    .required {
+      color: var(--primary);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid #9aa9bd;
+      border-radius: 0;
+      outline: none;
+      background: #fbfcfe;
+      color: var(--text);
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .field input,
+    .field select {
+      min-height: 70px;
+      padding: 0 22px;
+      font-size: 20px;
+    }
+
+    .field textarea {
+      min-height: 150px;
+      resize: vertical;
+      padding: 18px 22px;
+      font-size: 19px;
+      line-height: 1.5;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: #9dacc0;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(36, 87, 214, .12);
+    }
+
+    .help {
+      margin-top: -3px;
+      color: #98a6b9;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .radio-group,
+    .check-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .radio-group {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .check-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .choice {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      min-height: 62px;
+      padding: 12px 16px;
+      border: 1px solid #b4c0d0;
+      background: #fbfcfe;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+    }
+
+    .divider {
+      height: 1px;
+      margin: 38px 0;
+      background: #e6ebf2;
+    }
+
+    .wizard-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
+      display: flex;
+      gap: 14px;
+      justify-content: space-between;
+      padding: 20px 28px;
+      border-top: 1px solid #e2e8f0;
+      background: rgba(255, 255, 255, .96);
+      backdrop-filter: blur(12px);
+    }
+
+    .action-right {
+      display: flex;
+      gap: 12px;
+      margin-left: auto;
+    }
+
+    .button {
+      min-width: 140px;
+      min-height: 50px;
+      border: 0;
+      border-radius: 10px;
+      padding: 0 22px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 150ms ease, background 150ms ease, opacity 150ms ease;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+    }
+
+    .button:active {
+      transform: translateY(0);
+    }
+
+    .button.secondary {
+      border: 1px solid #b7c2d0;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .button.primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .button.primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .animation-label {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      margin: 0 0 18px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #edf3ff;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* Animation states */
+    .is-leaving,
+    .is-entering {
+      pointer-events: none;
+    }
+
+    .anim-fade.is-leaving {
+      animation: fadeOut var(--duration) var(--ease) forwards;
+    }
+
+    .anim-fade.is-entering {
+      animation: fadeIn var(--duration) var(--ease) forwards;
+    }
+
+    .anim-fade-up.is-leaving {
+      animation: fadeUpOut var(--duration) var(--ease) forwards;
+    }
+
+    .anim-fade-up.is-entering {
+      animation: fadeUpIn var(--duration) var(--ease) forwards;
+    }
+
+    .anim-slide.is-leaving.forward {
+      animation: slideOutLeft var(--duration) var(--ease) forwards;
+    }
+
+    .anim-slide.is-entering.forward {
+      animation: slideInRight var(--duration) var(--ease) forwards;
+    }
+
+    .anim-slide.is-leaving.backward {
+      animation: slideOutRight var(--duration) var(--ease) forwards;
+    }
+
+    .anim-slide.is-entering.backward {
+      animation: slideInLeft var(--duration) var(--ease) forwards;
+    }
+
+    .anim-scale.is-leaving {
+      animation: scaleOut var(--duration) var(--ease) forwards;
+    }
+
+    .anim-scale.is-entering {
+      animation: scaleIn var(--duration) var(--ease) forwards;
+    }
+
+    .anim-blur.is-leaving {
+      animation: blurOut var(--duration) var(--ease) forwards;
+    }
+
+    .anim-blur.is-entering {
+      animation: blurIn var(--duration) var(--ease) forwards;
+    }
+
+    .anim-none.is-leaving,
+    .anim-none.is-entering {
+      animation: none;
+    }
+
+    @keyframes fadeOut {
+      to { opacity: 0; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes fadeUpOut {
+      to { opacity: 0; transform: translateY(-12px); }
+    }
+
+    @keyframes fadeUpIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideOutLeft {
+      to { opacity: 0; transform: translateX(-36px); }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(36px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes slideOutRight {
+      to { opacity: 0; transform: translateX(36px); }
+    }
+
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-36px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes scaleOut {
+      to { opacity: 0; transform: scale(.985); }
+    }
+
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(1.015); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes blurOut {
+      to { opacity: 0; filter: blur(5px); transform: translateY(-4px); }
+    }
+
+    @keyframes blurIn {
+      from { opacity: 0; filter: blur(5px); transform: translateY(4px); }
+      to { opacity: 1; filter: blur(0); transform: translateY(0); }
+    }
+
+    @media (max-width: 780px) {
+      .demo-toolbar {
+        position: static;
+        padding: 14px;
+      }
+
+      .toolbar-group,
+      .toolbar-field,
+      .toolbar-field select {
+        width: 100%;
+      }
+
+      .page-shell {
+        width: 100%;
+        margin: 0;
+      }
+
+      .wizard-card {
+        border: 0;
+        border-radius: 0;
+      }
+
+      .wizard-step {
+        padding: 34px 18px 20px;
+      }
+
+      .step-description {
+        margin-bottom: 36px;
+      }
+
+      .field-grid,
+      .radio-group,
+      .check-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field.full {
+        grid-column: auto;
+      }
+
+      .wizard-actions {
+        padding: 14px;
+      }
+
+      .button {
+        min-width: 110px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="demo-toolbar">
+    <div class="toolbar-group">
+      <div class="toolbar-field">
+        <label for="animationSelect">Transition</label>
+        <select id="animationSelect">
+          <option value="fade-up">Fade + vertical shift</option>
+          <option value="fade">Cross fade</option>
+          <option value="slide">Horizontal slide</option>
+          <option value="scale">Fade + subtle scale</option>
+          <option value="blur">Fade + blur</option>
+          <option value="none">No animation</option>
+        </select>
+      </div>
+
+      <div class="toolbar-field">
+        <label for="scrollSelect">Scroll behavior</label>
+        <select id="scrollSelect">
+          <option value="after">Fade out → scroll → fade in</option>
+          <option value="together">Scroll and transition together</option>
+          <option value="instant">Instant scroll, animated content</option>
+          <option value="keep">Keep current scroll position</option>
+        </select>
+      </div>
+
+      <div class="toolbar-field">
+        <label for="durationRange">Duration: <span id="durationValue">280 ms</span></label>
+        <input id="durationRange" type="range" min="120" max="700" step="20" value="280" />
+      </div>
+
+      <label class="switch">
+        <input id="heightToggle" type="checkbox" checked />
+        Animate container height
+      </label>
+    </div>
+
+    <div class="toolbar-note">
+      Scroll to the bottom of a long step, choose a transition, then click Next or Back.
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="wizard-card" id="wizardCard">
+      <div class="wizard-progress" id="wizardTop">
+        <div class="progress-topline">
+          <span class="progress-label" id="progressLabel">Step 1 of 3</span>
+          <span class="progress-title" id="progressTitle">Order & Product Details</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+
+      <div class="wizard-viewport" id="wizardViewport">
+        <form class="wizard-step" data-step="0">
+          <div class="animation-label">Long form example · about 2–3 screens</div>
+          <h1 class="step-heading">Order & Product Details</h1>
+          <p class="step-description">
+            Please provide your purchase details so we can identify your order and the product involved in the claim.
+          </p>
+
+          <section class="form-section">
+            <div class="field-grid">
+              <div class="field">
+                <label>Full Name<span class="required">*</span></label>
+                <input type="text" value="Alex" />
+              </div>
+              <div class="field">
+                <label>Company Name</label>
+                <input type="text" placeholder="Company Name" />
+              </div>
+              <div class="field">
+                <label>Country<span class="required">*</span></label>
+                <select>
+                  <option>American Samoa</option>
+                  <option>Spain</option>
+                  <option>Germany</option>
+                  <option>United Kingdom</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Email Address<span class="required">*</span></label>
+                <input type="email" value="alex@test.com" />
+                <span class="help">We will send your warranty claim updates to this email address.</span>
+              </div>
+              <div class="field">
+                <label>Phone Number<span class="required">*</span></label>
+                <input type="tel" placeholder="+34 600 000 000" />
+              </div>
+              <div class="field">
+                <label>Order Number<span class="required">*</span></label>
+                <input type="text" placeholder="e.g. MID-102934" />
+              </div>
+              <div class="field">
+                <label>Purchase Date<span class="required">*</span></label>
+                <input type="date" />
+              </div>
+              <div class="field">
+                <label>Sales Channel</label>
+                <select>
+                  <option>Select sales channel</option>
+                  <option>Online store</option>
+                  <option>Physical store</option>
+                  <option>Partner workshop</option>
+                </select>
+              </div>
+              <div class="field full">
+                <label>Product Name or SKU<span class="required">*</span></label>
+                <input type="text" placeholder="Product name, SKU or part number" />
+              </div>
+            </div>
+          </section>
+
+          <div class="divider"></div>
+
+          <section class="form-section">
+            <h2 class="section-title">Product condition</h2>
+            <div class="radio-group">
+              <label class="choice"><input type="radio" name="condition" checked /> Installed</label>
+              <label class="choice"><input type="radio" name="condition" /> Not installed</label>
+              <label class="choice"><input type="radio" name="condition" /> Removed after issue</label>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="field-grid">
+              <div class="field full">
+                <label>Problem summary<span class="required">*</span></label>
+                <textarea placeholder="Describe the issue in a few sentences"></textarea>
+              </div>
+              <div class="field">
+                <label>Issue first noticed</label>
+                <input type="date" />
+              </div>
+              <div class="field">
+                <label>Current mileage</label>
+                <input type="number" placeholder="Vehicle mileage" />
+              </div>
+              <div class="field full">
+                <label>Additional comments</label>
+                <textarea placeholder="Any other relevant information"></textarea>
+              </div>
+            </div>
+          </section>
+        </form>
+
+        <form class="wizard-step" data-step="1" hidden>
+          <div class="animation-label">Long form example · about 2–3 screens</div>
+          <h1 class="step-heading">Installation & Vehicle Details</h1>
+          <p class="step-description">
+            To assess warranty eligibility, please provide complete information about the installation, workshop, vehicle, and service conditions.
+          </p>
+
+          <section class="form-section">
+            <div class="field-grid single">
+              <div class="field">
+                <label>Who performed the installation?<span class="required">*</span></label>
+                <select>
+                  <option>External Professional Workshop</option>
+                  <option>Authorized Service Center</option>
+                  <option>Customer / Self-installation</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <h2 class="section-title">External Professional Workshop <span class="required">*</span></h2>
+            <div class="field-grid">
+              <div class="field">
+                <label>Workshop Name</label>
+                <input type="text" placeholder="Workshop Name" />
+              </div>
+              <div class="field">
+                <label>Technician Name</label>
+                <input type="text" placeholder="Technician Name" />
+              </div>
+              <div class="field full">
+                <label>Workshop Address</label>
+                <input type="text" placeholder="Workshop Address" />
+              </div>
+              <div class="field">
+                <label>Workshop Country</label>
+                <select>
+                  <option>Select country</option>
+                  <option>Spain</option>
+                  <option>France</option>
+                  <option>Germany</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Workshop Phone or Email</label>
+                <input type="text" placeholder="Workshop Phone or Email" />
+              </div>
+              <div class="field full">
+                <label>Workshop VAT / Registration Number</label>
+                <input type="text" placeholder="Workshop VAT / Registration Number" />
+              </div>
+            </div>
+          </section>
+
+          <div class="divider"></div>
+
+          <section class="form-section">
+            <h2 class="section-title">Vehicle information</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label>Vehicle Make<span class="required">*</span></label>
+                <input type="text" placeholder="e.g. Volkswagen" />
+              </div>
+              <div class="field">
+                <label>Vehicle Model<span class="required">*</span></label>
+                <input type="text" placeholder="e.g. Passat" />
+              </div>
+              <div class="field">
+                <label>Year<span class="required">*</span></label>
+                <input type="number" placeholder="2018" />
+              </div>
+              <div class="field">
+                <label>VIN<span class="required">*</span></label>
+                <input type="text" placeholder="17-character VIN" />
+              </div>
+              <div class="field">
+                <label>Transmission Code</label>
+                <input type="text" placeholder="e.g. 02E / DQ250" />
+              </div>
+              <div class="field">
+                <label>Engine Code</label>
+                <input type="text" placeholder="Engine code" />
+              </div>
+              <div class="field">
+                <label>Mileage at Installation</label>
+                <input type="number" placeholder="Mileage" />
+              </div>
+              <div class="field">
+                <label>Current Mileage</label>
+                <input type="number" placeholder="Mileage" />
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <h2 class="section-title">Service conditions</h2>
+            <div class="check-grid">
+              <label class="choice"><input type="checkbox" /> Oil level checked</label>
+              <label class="choice"><input type="checkbox" /> Adaptation performed</label>
+              <label class="choice"><input type="checkbox" /> Error codes scanned</label>
+              <label class="choice"><input type="checkbox" /> Installation instructions followed</label>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="field-grid single">
+              <div class="field">
+                <label>Installation notes</label>
+                <textarea placeholder="Describe installation conditions, tools used, error codes, test drive results, etc."></textarea>
+              </div>
+            </div>
+          </section>
+        </form>
+
+        <form class="wizard-step" data-step="2" hidden>
+          <div class="animation-label">Long form example · about 2 screens</div>
+          <h1 class="step-heading">Evidence & Claim Details</h1>
+          <p class="step-description">
+            Add supporting information, describe the fault in detail, and confirm that all submitted information is accurate.
+          </p>
+
+          <section class="form-section">
+            <h2 class="section-title">Symptoms</h2>
+            <div class="check-grid">
+              <label class="choice"><input type="checkbox" /> Noise or vibration</label>
+              <label class="choice"><input type="checkbox" /> Slipping</label>
+              <label class="choice"><input type="checkbox" /> No drive</label>
+              <label class="choice"><input type="checkbox" /> Warning light</label>
+              <label class="choice"><input type="checkbox" /> Oil leak</label>
+              <label class="choice"><input type="checkbox" /> Other symptom</label>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="field-grid">
+              <div class="field full">
+                <label>Detailed fault description<span class="required">*</span></label>
+                <textarea placeholder="Explain exactly what happened, under which driving conditions, and how often the issue occurs."></textarea>
+              </div>
+              <div class="field">
+                <label>Diagnostic error codes</label>
+                <input type="text" placeholder="e.g. P0750, P0868" />
+              </div>
+              <div class="field">
+                <label>Date of diagnosis</label>
+                <input type="date" />
+              </div>
+              <div class="field full">
+                <label>Diagnostic findings</label>
+                <textarea placeholder="Add workshop findings, measured values, and test results."></textarea>
+              </div>
+            </div>
+          </section>
+
+          <div class="divider"></div>
+
+          <section class="form-section">
+            <h2 class="section-title">Files and evidence</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label>Invoice or receipt</label>
+                <input type="file" />
+              </div>
+              <div class="field">
+                <label>Diagnostic report</label>
+                <input type="file" />
+              </div>
+              <div class="field">
+                <label>Product photos</label>
+                <input type="file" multiple />
+              </div>
+              <div class="field">
+                <label>Installation photos</label>
+                <input type="file" multiple />
+              </div>
+              <div class="field full">
+                <label>Video link</label>
+                <input type="url" placeholder="YouTube, Google Drive, Dropbox, etc." />
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="field-grid single">
+              <label class="choice">
+                <input type="checkbox" />
+                I confirm that the information provided is complete and accurate.
+              </label>
+              <label class="choice">
+                <input type="checkbox" />
+                I agree to the warranty claim terms and privacy policy.
+              </label>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="field-grid single">
+              <div class="field">
+                <label>Final notes</label>
+                <textarea placeholder="Add any final details that may help us review the claim."></textarea>
+              </div>
+            </div>
+          </section>
+        </form>
+      </div>
+
+      <footer class="wizard-actions">
+        <button class="button secondary" id="backButton" type="button" disabled>Back</button>
+        <div class="action-right">
+          <button class="button secondary" id="resetButton" type="button">Reset demo</button>
+          <button class="button primary" id="nextButton" type="button">Next step</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    const steps = Array.from(document.querySelectorAll(".wizard-step"));
+    const viewport = document.getElementById("wizardViewport");
+    const wizardTop = document.getElementById("wizardTop");
+    const progressBar = document.getElementById("progressBar");
+    const progressLabel = document.getElementById("progressLabel");
+    const progressTitle = document.getElementById("progressTitle");
+    const animationSelect = document.getElementById("animationSelect");
+    const scrollSelect = document.getElementById("scrollSelect");
+    const durationRange = document.getElementById("durationRange");
+    const durationValue = document.getElementById("durationValue");
+    const heightToggle = document.getElementById("heightToggle");
+    const backButton = document.getElementById("backButton");
+    const nextButton = document.getElementById("nextButton");
+    const resetButton = document.getElementById("resetButton");
+
+    const titles = [
+      "Order & Product Details",
+      "Installation & Vehicle Details",
+      "Evidence & Claim Details"
+    ];
+
+    let currentStep = 0;
+    let isAnimating = false;
+
+    function duration() {
+      return Number(durationRange.value);
+    }
+
+    function wait(ms) {
+      return new Promise((resolve) => window.setTimeout(resolve, ms));
+    }
+
+    function updateViewportHeight(step) {
+      if (!heightToggle.checked) {
+        viewport.style.height = "auto";
+        return;
+      }
+
+      viewport.style.height = `${step.scrollHeight}px`;
+    }
+
+    function updateUI() {
+      progressLabel.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+      progressTitle.textContent = titles[currentStep];
+      progressBar.style.width = `${((currentStep + 1) / steps.length) * 100}%`;
+      backButton.disabled = currentStep === 0;
+      nextButton.textContent = currentStep === steps.length - 1 ? "Submit demo" : "Next step";
+      updateViewportHeight(steps[currentStep]);
+    }
+
+    function getScrollTarget() {
+      const toolbarHeight = document.querySelector(".demo-toolbar").offsetHeight;
+      const top = wizardTop.getBoundingClientRect().top + window.scrollY - toolbarHeight - 12;
+      return Math.max(0, top);
+    }
+
+    async function scrollToWizard(mode) {
+      if (mode === "keep") return;
+
+      const behavior = mode === "instant" ? "auto" : "smooth";
+      window.scrollTo({
+        top: getScrollTarget(),
+        behavior
+      });
+
+      if (behavior === "smooth") {
+        await wait(Math.min(420, duration() + 120));
+      }
+    }
+
+    async function goToStep(targetStep) {
+      if (
+        isAnimating ||
+        targetStep < 0 ||
+        targetStep >= steps.length ||
+        targetStep === currentStep
+      ) {
+        return;
+      }
+
+      isAnimating = true;
+
+      const outgoing = steps[currentStep];
+      const incoming = steps[targetStep];
+      const direction = targetStep > currentStep ? "forward" : "backward";
+      const animation = animationSelect.value;
+      const scrollMode = scrollSelect.value;
+      const animClass = `anim-${animation}`;
+
+      document.documentElement.style.setProperty("--duration", `${duration()}ms`);
+
+      outgoing.classList.add(animClass, "is-leaving", direction);
+
+      if (scrollMode === "together") {
+        scrollToWizard(scrollMode);
+      }
+
+      await wait(animation === "none" ? 0 : duration());
+
+      outgoing.hidden = true;
+      outgoing.classList.remove(animClass, "is-leaving", direction);
+
+      currentStep = targetStep;
+      incoming.hidden = false;
+      incoming.classList.add(animClass, "is-entering", direction);
+
+      updateUI();
+
+      if (scrollMode === "after" || scrollMode === "instant") {
+        await scrollToWizard(scrollMode);
+      }
+
+      await wait(animation === "none" ? 0 : duration());
+
+      incoming.classList.remove(animClass, "is-entering", direction);
+      viewport.style.height = heightToggle.checked ? `${incoming.scrollHeight}px` : "auto";
+      isAnimating = false;
+    }
+
+    nextButton.addEventListener("click", () => {
+      if (currentStep === steps.length - 1) {
+        alert("Demo completed. No data was submitted.");
+        return;
+      }
+
+      goToStep(currentStep + 1);
+    });
+
+    backButton.addEventListener("click", () => {
+      goToStep(currentStep - 1);
+    });
+
+    resetButton.addEventListener("click", async () => {
+      if (isAnimating) return;
+      steps[currentStep].hidden = true;
+      currentStep = 0;
+      steps[currentStep].hidden = false;
+      updateUI();
+      await scrollToWizard("instant");
+    });
+
+    durationRange.addEventListener("input", () => {
+      durationValue.textContent = `${durationRange.value} ms`;
+      document.documentElement.style.setProperty("--duration", `${durationRange.value}ms`);
+    });
+
+    heightToggle.addEventListener("change", () => {
+      updateViewportHeight(steps[currentStep]);
+    });
+
+    window.addEventListener("resize", () => {
+      updateViewportHeight(steps[currentStep]);
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
